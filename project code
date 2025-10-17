@@ -1,0 +1,224 @@
+import java.util.*;
+
+class Car {
+    private String plateNumber;
+    private String model;
+    private boolean isRented;
+
+    public Car(String plateNumber, String model) {
+        this.plateNumber = plateNumber;
+        this.model = model;
+        this.isRented = false;
+    }
+
+    public String getPlateNumber() {
+        return plateNumber;
+    }
+
+    public String getModel() {
+        return model;
+    }
+
+    public boolean isRented() {
+        return isRented;
+    }
+
+    public void rent() {
+        isRented = true;
+    }
+
+    public void returnCar() {
+        isRented = false;
+    }
+
+    @Override
+    public String toString() {
+        return plateNumber + " - " + model + (isRented ? " [RENTED]" : " [AVAILABLE]");
+    }
+}
+
+class Rental {
+    private Car car;
+    private String customerName;
+    private Date rentalDate;
+    private Date returnDate;
+
+    public Rental(Car car, String customerName, Date rentalDate) {
+        this.car = car;
+        this.customerName = customerName;
+        this.rentalDate = rentalDate;
+        this.returnDate = null;
+    }
+
+    public Car getCar() {
+        return car;
+    }
+
+    public String getCustomerName() {
+        return customerName;
+    }
+
+    public Date getRentalDate() {
+        return rentalDate;
+    }
+
+    public Date getReturnDate() {
+        return returnDate;
+    }
+
+    public void returnCar() {
+        this.returnDate = new Date();
+        car.returnCar();
+    }
+
+    @Override
+    public String toString() {
+        return "Customer: " + customerName + ", Car: " + car.getPlateNumber() + ", Rented: " +
+                rentalDate + ", Returned: " + (returnDate == null ? "Not returned" : returnDate);
+    }
+}
+
+class CarRentalSystem {
+    private List<Car> carList = new ArrayList<>();
+    private List<Rental> rentalHistory = new ArrayList<>();
+    private Scanner scanner = new Scanner(System.in);
+
+    public CarRentalSystem() {
+        populateCars();
+    }
+
+    private void populateCars() {
+        carList.add(new Car("ABC123", "Toyota Corolla"));
+        carList.add(new Car("DEF456", "Honda Civic"));
+        carList.add(new Car("GHI789", "Ford Mustang"));
+        carList.add(new Car("JKL012", "Chevrolet Impala"));
+        carList.add(new Car("MNO345", "Tesla Model 3"));
+    }
+
+    public void run() {
+        int choice = -1;
+        while (choice != 5) {
+            displayMenu();
+            choice = getChoice();
+
+            switch (choice) {
+                case 1:
+                    listAvailableCars();
+                    break;
+                case 2:
+                    rentCar();
+                    break;
+                case 3:
+                    returnCar();
+                    break;
+                case 4:
+                    viewRentalHistory();
+                    break;
+                case 5:
+                    System.out.println("Exiting system. Thank you!");
+                    break;
+                default:
+                    System.out.println("Invalid option. Try again.");
+            }
+
+            System.out.println();
+        }
+    }
+
+    private void displayMenu() {
+        System.out.println("=== CAR RENTAL SYSTEM ===");
+        System.out.println("1. List Available Cars");
+        System.out.println("2. Rent a Car");
+        System.out.println("3. Return a Car");
+        System.out.println("4. View Rental History");
+        System.out.println("5. Exit");
+        System.out.print("Choose an option: ");
+    }
+
+    private int getChoice() {
+        try {
+            return Integer.parseInt(scanner.nextLine());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    private void listAvailableCars() {
+        System.out.println("Available Cars:");
+        for (Car car : carList) {
+            if (!car.isRented()) {
+                System.out.println(car);
+            }
+        }
+    }
+
+    private void rentCar() {
+        System.out.print("Enter your name: ");
+        String name = scanner.nextLine();
+
+        listAvailableCars();
+        System.out.print("Enter plate number of the car to rent: ");
+        String plate = scanner.nextLine();
+
+        Car selectedCar = findCarByPlate(plate);
+        if (selectedCar != null && !selectedCar.isRented()) {
+            selectedCar.rent();
+            Rental rental = new Rental(selectedCar, name, new Date());
+            rentalHistory.add(rental);
+            System.out.println("Car rented successfully.");
+        } else {
+            System.out.println("Car not found or already rented.");
+        }
+    }
+
+    private void returnCar() {
+        System.out.print("Enter plate number of the car to return: ");
+        String plate = scanner.nextLine();
+
+        Rental activeRental = findActiveRentalByPlate(plate);
+        if (activeRental != null) {
+            activeRental.returnCar();
+            System.out.println("Car returned successfully.");
+        } else {
+            System.out.println("No active rental found for that car.");
+        }
+    }
+
+    private void viewRentalHistory() {
+        if (rentalHistory.isEmpty()) {
+            System.out.println("No rental history found.");
+            return;
+        }
+
+        System.out.println("Rental History:");
+        for (Rental rental : rentalHistory) {
+            System.out.println(rental);
+        }
+    }
+
+    private Car findCarByPlate(String plate) {
+        for (Car car : carList) {
+            if (car.getPlateNumber().equalsIgnoreCase(plate)) {
+                return car;
+            }
+        }
+        return null;
+    }
+
+    private Rental findActiveRentalByPlate(String plate) {
+        for (Rental rental : rentalHistory) {
+            if (rental.getCar().getPlateNumber().equalsIgnoreCase(plate)
+                    && rental.getReturnDate() == null) {
+                return rental;
+            }
+        }
+        return null;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        CarRentalSystem crs = new CarRentalSystem();
+        crs.run();
+    }
+}
